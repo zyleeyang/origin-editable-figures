@@ -2,7 +2,7 @@
 
 根据科研数据、参考样式或已有 Origin 项目，创建和修改 **Origin / OriginPro 原生可编辑图**，保留绘图数据，核对数值与样式，并按需要交付独立图页或可在 PowerPoint 中返回 Origin 编辑的对象。
 
-用 **`origin-editable-figures`** 从数据和参考图制作原生 `.opju`，需要把多个图页排进 PowerPoint 时用 **`origin-ppt-assembly`**。安装步骤和可直接粘贴到 Codex 的提示词见 [Origin Skills 使用教程](Origin-Skills-使用教程.md)。
+用 **`origin-editable-figures`** 从数据和参考图制作原生 `.opju`，需要把多个图页排进 PowerPoint 时用 **`origin-ppt-assembly`**。教程包含可直接复制给 Codex 的安装提示词和 Nature 图复现步骤。 [Origin Skills 使用教程](Origin-Skills-使用教程.md)
 
 适用于多种科研图的制作、样式复现和后续编辑。GO 分组柱形图是仓库中的一个可运行示例；技能的工作范围由当前数据、图型和交付要求决定。
 
@@ -40,28 +40,7 @@
 
 ## 安装技能
 
-### 下载 ZIP
-
-1. 在仓库页面点击 **Code → Download ZIP**，解压。
-2. 将包含 `SKILL.md` 的整个文件夹改名为 `origin-editable-figures`。
-3. 从中移出 `origin-ppt-assembly` 目录。把需要的技能放进用户目录的 `.agents/skills/` 下。安装两项技能时，将两个目录放在同一级。
-4. 在 Codex 的本地会话中输入 `$origin-editable-figures` 作图，或输入 `$origin-ppt-assembly` 组图。如果技能尚未显示，重启 Codex。
-
-Windows 下目录形如 `%USERPROFILE%\.agents\skills\origin-editable-figures\SKILL.md`。
-
-也可以把本仓库地址提供给 Codex，让 `$skill-installer` 从该仓库安装。私有仓库需要先获得访问权限并登录自己的 GitHub 账号。
-
-[Codex 官方技能安装与发现说明](https://learn.chatgpt.com/docs/build-skills)
-
-### 配置 Python
-
-在准备运行 Origin 自动化的同一个 Python 环境中执行：
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-技能文件和 Python 依赖分别安装。Origin 软件由使用者自行安装和配置。
+在 Windows 上打开 Codex 的本地项目，复制教程里的安装提示词并发送。Codex 会安装两项技能并配置 Python 依赖。安装结束后，新开本地会话，用 `$origin-editable-figures` 作图，或用 `$origin-ppt-assembly` 拼图。 [复制提示词自动安装](Origin-Skills-使用教程.md#复制提示词自动安装)
 
 ## 在 Codex 中使用
 
@@ -74,6 +53,8 @@ python -m pip install -r requirements.txt
 > 用 `$origin-editable-figures`，把这份矩阵制作成可编辑热图。保留行列顺序和数值，按参考图设置色标，并检查长名称与格内数字。
 
 > 用 `$origin-editable-figures`，仅修改这个 OPJU 的字体和线宽，保留我已经调整的配色、位置和轴范围；然后将 GraphA 和 GraphB 拆成独立文件。
+
+教程也给出了 Nature 论文示范的补充表编号、数值换算和原图对照 PPT 的操作步骤。 [复现 Nature 论文的图](Origin-Skills-使用教程.md#复现-nature-论文的图)
 
 ## 质量检查与后续编辑
 
