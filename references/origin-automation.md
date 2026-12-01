@@ -91,7 +91,9 @@ python extract_graph_pages.py --source source.opju --graphs GraphA GraphB --outp
 python extract_graph_pages.py --dependency-path /path/to/originpro-parent --source source.opju --graphs GraphA --output-dir selected --previews
 ```
 
-运行前定位实际解释器、脚本和源文件，替换示例路径。脚本用独立隐藏实例按图名输出 OPJU，保留所有非图页以避免盲删公式/数据依赖，重开核对图层、plot 绑定和全部普通工作表。已存在目标文件时停止，不覆盖。`--previews` 导出检查 PNG。
+脚本保留所有非图页，在独立隐藏实例中重开每份 OPJU，核对普通工作表的值、图层、轴范围和各条曲线。如果图名写错，改正后可用原命令的输出目录重跑，只要目录里只有上次的失败记录 `verification/extraction.json`。已有 OPJU、预览或其他文件时使用新目录。`--previews` 从重开的项目导出 PNG。
+
+在 `extraction.json` 的 `plot_bindings_by_layer` 中，普通折线、散点、线加符号、柱形和条形图记录 X/Y 来源表与列、数据集名，以及从 1 开始的绘制行区间。用行号作 X 时保留 Origin 返回的行号标识。X/Y 误差线另记实际误差列和对应主曲线的 X/Y 来源。其他图型记录类型和数据集名，标为 `type_and_dataset_only`，整体数据核对状态为 `partial`。 [Origin 图中范围和行号的替换符](https://docs.originlab.com/labtalk/ref/options-substitution-notation/)
 
 它提取**整张图页**，不会把多图层合并页自动拆成单层；不验证外部链接已内嵌，也不自动解析跨图对象依赖，复杂链接图要单独审查。缩小项目需先确认依赖，再删除无关表并重开比对。
 
@@ -99,6 +101,6 @@ python extract_graph_pages.py --dependency-path /path/to/originpro-parent --sour
 
 - `op.save(path)` 后 `op.new(); op.open(path)`；检查返回值。
 - `list(op.pages('g'))` 是图页；`list(g)` 是图层；`l.plot_list()` 是同层散点/曲线。不要混淆三种数量。
-- 用 `w.to_df()` 比对样本和数据，用 `plot.obj.GetDatasetName()` 检查绑定。普通 Y 数据绑定可与 `w.obj.Columns(y_index).GetDatasetName()` 对照；X、误差列等按当前图型补查。
+- 用 `w.to_df()` 比对样本和数值。拆图脚本在图层内按实际 plot 索引读取 X/Y 及误差列，再比较保存前后的来源和行范围。
 - `g.save_fig(path, ...)` 预览须来自重开后的 Origin 项目。若另用 matplotlib 输出选图预览，标明来源，并核对坐标/配色一致。
 - 不要将核验用的临时样式改动保存进交付文件。可在工作副本改点大小/线颜色，确认其他对象不变，再恢复或丢弃核验会话。

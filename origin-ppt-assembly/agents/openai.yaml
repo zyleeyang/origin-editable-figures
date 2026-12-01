@@ -1,0 +1,4 @@
+interface:
+  display_name: "Origin 小图与 PPT 组图"
+  short_description: "自动调整 Origin 点线样式，将独立小图与可编辑文字排入 PPT"
+  default_prompt: "用 $origin-ppt-assembly 将这些 Origin 小图组到 PPT，文字在 PPT 统一编辑，点大小和线宽按最终尺寸设置。"

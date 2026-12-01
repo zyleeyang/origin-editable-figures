@@ -2,7 +2,7 @@
 
 根据科研数据、参考样式或已有 Origin 项目，创建和修改 **Origin / OriginPro 原生可编辑图**，保留绘图数据，核对数值与样式，并按需要交付独立图页或可在 PowerPoint 中返回 Origin 编辑的对象。
 
-**技能名：`origin-editable-figures`**
+用 **`origin-editable-figures`** 从数据和参考图制作原生 `.opju`，需要把多个图页排进 PowerPoint 时用 **`origin-ppt-assembly`**。安装步骤和可直接粘贴到 Codex 的提示词见 [Origin Skills 使用教程](Origin-Skills-使用教程.md)。
 
 适用于多种科研图的制作、样式复现和后续编辑。GO 分组柱形图是仓库中的一个可运行示例；技能的工作范围由当前数据、图型和交付要求决定。
 
@@ -34,7 +34,7 @@
 - 可以访问本机文件和桌面软件的 Codex。
 - Windows，以及已安装、可正常运行的 Origin / OriginPro。
 - 用于自动化的 Python 环境，安装 `originpro` 及本任务需要的数据处理依赖。
-- PowerPoint 仅在需要 PPT 嵌入时使用。本仓库不捆绑 PowerPoint 或其他技能。
+- 需要组装原生 PPT 时，使用已安装的桌面版 PowerPoint 和 `pywin32`。
 
 已验证的自动化环境包括 Windows、OriginPro 2026、Python 3.12 和 originpro 1.1.15。其他版本需要核对实际接口和导出效果；运行环境验证不等于每一种图型都已在该版本测试。
 
@@ -44,8 +44,8 @@
 
 1. 在仓库页面点击 **Code → Download ZIP**，解压。
 2. 将包含 `SKILL.md` 的整个文件夹改名为 `origin-editable-figures`。
-3. 放入自己的用户目录：`.agents/skills/origin-editable-figures/`。
-4. 在 Codex 中输入 `$origin-editable-figures`。如果尚未显示，重启 Codex。
+3. 从中移出 `origin-ppt-assembly` 目录。把需要的技能放进用户目录的 `.agents/skills/` 下。安装两项技能时，将两个目录放在同一级。
+4. 在 Codex 的本地会话中输入 `$origin-editable-figures` 作图，或输入 `$origin-ppt-assembly` 组图。如果技能尚未显示，重启 Codex。
 
 Windows 下目录形如 `%USERPROFILE%\.agents\skills\origin-editable-figures\SKILL.md`。
 
@@ -106,6 +106,7 @@ python -m pip install -r requirements.txt
 | `scripts/extract_graph_pages.py` | 从已有项目提取独立图页 |
 | `scripts/origin_session.py` | 独立实例的关闭、退出核查及异常清理 |
 | `scripts/plot_go_enrichment.py` | GO 分组柱形图的专项示例脚本 |
+| `origin-ppt-assembly/` | 原生 Origin 嵌入对象、PPT 文本框和多面板排版技能 |
 | `examples/go-enrichment/` | 合成演示数据和对应的 Origin 原生导出预览 |
 | `tests/` | 会话清理逻辑的单元测试 |
 
