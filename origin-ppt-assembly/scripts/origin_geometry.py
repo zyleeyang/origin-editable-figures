@@ -30,7 +30,14 @@ def measure_graph(op, graph):
             zip(('left', 'top', 'width', 'height'), (sx, sy, sx, sy))]
     if not all(math.isfinite(n) for n in rect) or min(rect[2:]) <= 0:
         raise ValueError(f'{graph.name}: invalid layer rectangle {rect}')
-    return {'source_page_pt': page, 'source_plot_rect_pt': rect}
+    measured={}
+    for dim in ('x','y'):
+        lo,hi=[layer.get_float(dim+'.'+k) for k in ('from','to')]
+        scale=layer.get_int(dim+'.type')
+        if math.isfinite(lo) and math.isfinite(hi):
+            measured[dim]=dict(limits=sorted([lo,hi]),scale={1:'linear',2:'log10'}.get(scale,'special'),
+                               reversed=bool(layer.get_int(dim+'.reverse')) or lo>hi)
+    return {'source_page_pt': page, 'source_plot_rect_pt': rect, 'measured_axes':measured}
 
 
 def measure_panels(panels, base_dir, dependency_path=None):

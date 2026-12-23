@@ -10,6 +10,9 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layout_tools import prepare, inspect_layout
 
 
 def numbers(values, length, name):
@@ -44,6 +47,7 @@ def fraction(value, axis):
 
 
 def compile_plan(plan, base_dir):
+    plan = prepare(plan, base_dir)
     out = {'schema_version': 1, 'canvas_pt': numbers(plan['canvas_pt'], 2, 'canvas_pt'),
            'panels': [], 'texts': [], 'warnings': [], 'font_family': plan.get('font_family', 'Arial')}
     if min(out['canvas_pt']) <= 0:
@@ -72,6 +76,13 @@ def compile_plan(plan, base_dir):
         item.setdefault('font_family', out['font_family'])
         for k in ('anchor', 'offset_pt', 'size_pt', 'id'):
             item.pop(k, None)
+        if "runs" in item:
+            runs = item["runs"]
+            if not runs or not all(isinstance(r.get('text'),str) and r.get('script','normal') in ('normal','super','sub') for r in runs):
+                raise ValueError(f"{name}: invalid rich text")
+            plain = ''.join(r['text'] for r in runs)
+            if 'text' in item and item['text'] != plain:raise ValueError(f"{name}: text and runs disagree")
+            item['text']=plain
         out['texts'].append(item)
 
     for panel in plan['panels']:
@@ -102,6 +113,15 @@ def compile_plan(plan, base_dir):
             raise ValueError(f'{pid}: variable symbol sizes encode data; do not replace them with a constant')
         if not all(isinstance(v, (float, int)) and math.isfinite(v) and v > 0 for v in style.values()):
             raise ValueError(f'{pid}: style sizes must be positive finite numbers')
+        if panel.get("width_encodes_data") and set(style)&{"curve_width","errorbar_width"}:
+            raise ValueError(f"{pid}: keep data-driven widths")
+        if set(panel.get("data_driven",[])) & set(style):
+            raise ValueError(f"{pid}: requested fixed style conflicts with data mapping")
+        if tick_policy=="all_ppt":
+            for dim in ("x","y"):
+                axis=panel.get("axes",{}).get(dim,{})
+                if not axis.get("ppt_ticks") and not axis.get("ticks_intentionally_blank",False):
+                    out["warnings"].append(f"{pid}: no PPT ticks supplied for {dim}")
         source = Path(panel['prepared_opju'])
         source = source if source.is_absolute() else base_dir/source
         record = {'id': pid, 'prepared_opju': str(source.resolve()), 'graph_name': panel['graph_name'],
@@ -109,6 +129,16 @@ def compile_plan(plan, base_dir):
                   'source_plot_rect_pt': src,
                   'scale': scale, 'style_final_pt': style, 'tick_policy':tick_policy,
                   'origin_style_pt': {k: v/(scale*pubscale) for k, v in style.items()}}
+        record["style_targets"] = panel.get("style_targets",{})
+        record["axes"] = panel.get("axes",{})
+        record["measured_axes"] = panel.get("measured_axes",{})
+        for dim, measured in record["measured_axes"].items():
+            requested = record["axes"].get(dim,{})
+            if not requested or not requested.get("limits"): continue
+            if (requested.get("scale","linear")!=measured["scale"] or
+                bool(requested.get("reversed",False))!=measured["reversed"] or
+                not all(math.isclose(a,b,rel_tol=1e-7,abs_tol=1e-8) for a,b in zip(requested["limits"],measured["limits"]))):
+                out["warnings"].append(f"{pid}: {dim} axis differs from measured Origin axis. Check ticks and data anchors")
         out['panels'].append(record)
         for i, spec in enumerate(panel.get('texts', [])):
             anchor = spec.get('anchor', {'space': 'plot_fraction', 'xy': [0, 0]})
@@ -140,7 +170,8 @@ def compile_plan(plan, base_dir):
                 add_text(tick_text, f'panel:{pid}:tick:{axis_name}:{i}', box)
     for i, spec in enumerate(plan.get('texts', [])):
         add_text(spec, f'global:text:{spec.get("id", i)}', spec['box_pt'])
-    for obj in [*out['texts'], *[{'name': p['id'], 'box_pt': p['graph_box_pt']} for p in out['panels']]]:
+    inspect_layout(out,plan)
+    for obj in [{'name': p['id'], 'box_pt': p['graph_box_pt']} for p in out['panels']]:
         x, y, w, h = obj['box_pt']
         if x < -.01 or y < -.01 or x+w > out['canvas_pt'][0]+.01 or y+h > out['canvas_pt'][1]+.01:
             out['warnings'].append(f'{obj["name"]}: object box extends beyond canvas; inspect visible content and rotation')
@@ -154,9 +185,15 @@ def main():
     ap.add_argument('--measure-origin', action='store_true',
                     help='Read page and plot rectangles from the prepared single-layer OPJU files')
     ap.add_argument('--origin-dependency-path', type=Path, help='Directory containing originpro')
+    ap.add_argument("--grid", help="Reflow in row-major order, e.g. 2x3")
+    ap.add_argument("--style-profile",type=Path)
+    ap.add_argument("--layout-from",type=Path)
     args = ap.parse_args()
     plan = json.loads(args.manifest.read_text(encoding='utf-8-sig'))
     base = args.manifest.resolve().parent
+    if args.grid:plan["grid"]=args.grid
+    if args.layout_from:plan["layout_from"]=str(args.layout_from.resolve(strict=True))
+    if args.style_profile:plan["style_profile"]=str(args.style_profile.resolve(strict=True))
     if args.output.exists():
         raise FileExistsError(args.output)
     if args.measure_origin:

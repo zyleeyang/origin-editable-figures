@@ -33,8 +33,8 @@ catch (e) { if (e.code !== 'ENOENT') throw e; }
 await (await PresentationFile.exportPptx(pres)).save(stage);
 // Exporters may emit noGrp=true even for ordinary text boxes. Clear it before
 // native OLE assembly so users can later ungroup and regroup their panels.
-const unlocker = fileURLToPath(new URL('./unlock_grouping.py', import.meta.url));
-const cleaned = spawnSync(python, [unlocker, stage, '--output', path.resolve(output)], {encoding:'utf8'});
+const unlocker = fileURLToPath(new URL('./rich_text.py', import.meta.url));
+const cleaned = spawnSync(python, [unlocker, stage, '--spec', path.resolve(input), '--output', path.resolve(output)], {encoding:'utf8'});
 if (cleaned.error) throw cleaned.error;
 if (cleaned.status !== 0) throw new Error(cleaned.stderr || cleaned.stdout || 'Grouping unlock failed');
 console.log(JSON.stringify({output,texts:spec.texts.length,grouping:JSON.parse(cleaned.stdout)}));

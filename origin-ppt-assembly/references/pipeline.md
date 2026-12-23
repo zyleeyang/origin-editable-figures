@@ -3,6 +3,7 @@
 ## 运行条件
 
 - `inspect_pptx.py`、`unlock_grouping.py` 和使用清单内几何的 `compile_layout.py` 仅用 Python 标准库。`--measure-origin` 还需本机 Origin、`originpro` 及相邻的 `origin-editable-figures` 技能。
+- [修改和排版接口](revise-and-layout.md)介绍如何更新现有组图、补偿点线尺寸和避让文字。处理富文本和现有 PPTX 需要 Python 包 `lxml`。
 - `build_text_layer.mjs` 使用本地 Node 和 `@oai/artifact-tool` 生成 PPTX 文字层，可由 `load_workspace_dependencies` 定位运行时。也可用桌面 PowerPoint COM，按清单的画布尺寸和文字坐标建立一页原生文本框，保留 `panel:<id>:text:...` 对象名，保存为 `--base-deck` 的输入文件。
 - `embed_native_origin.py` 需要可用的 `originpro` 和 Windows `pywin32`。可使用当前已有的包路径或本任务依赖目录，不修改捆绑运行时。`prepare_ole_files.py` 仅用于独立窗口导出与预览，不用于构造 OLE。
 - PowerPoint 渲染和原生 Origin 核验需要桌面 COM。`Origin.Application` 是独立实例，不能换成连接用户实例的 `ApplicationSI`。沙箱无法启动桌面 COM 时用当前平台提供的权限机制；不要反复杀进程或修复注册表。
@@ -49,7 +50,7 @@
 - `axes` 支持 `linear`、`log10` 与 `reversed:true`，上下限仍按从小到大填写。`ppt_ticks` 是明确主刻度位置和显示文本，不能由截图估值。`keep_numeric_ticks` 时不生成这些 PPT 数字。
 - 顶层或面板级 `tick_policy` 可设 `all_ppt`（缺省）或 `keep_numeric_ticks`。该设置控制 PPT 数字生成；Origin 数字是否隐藏仍需在原生图准备阶段实际设置。
 - `texts[].anchor.space` 为 `plot_fraction` 时，`[0,0]` 是绘图区左上、`[1,1]` 是右下；为 `data` 时以真实 X/Y 数据坐标映射。`offset_pt` 是文字框左上相对锚点的位移，`size_pt` 是框的宽高。
-- 文本可用 `font_pt`、`font_final_pt`、`alignment`、`rotation_deg`、`italic`、`bold`、`color`。例程为普通文本；上下标、公式和混排应按 presentations 的富文本接口扩展，不把它们变成普通字符以求通过。
+- 文本可用 `font_pt`、`font_final_pt`、`alignment`、`rotation_deg`、`italic`、`bold`、`color`。可用 runs 生成局部上下标、斜体、颜色和希腊字母，复杂公式另按原生方式处理。
 - 顶层 `texts` 可放全图标题或共享说明，用 `box_pt` 指定整页坐标。
 
 ## 从准备好的 OPJU 读取几何
@@ -80,7 +81,7 @@ python embed_native_origin.py compiled.json --base-deck text_layer.pptx --output
 python unlock_grouping.py assembled.pptx --check
 ```
 
-先准备 OPJU 的页与绘图区，再编译布局。按 `compiled.json` 的 `origin_style_pt` 把所需点线设置应用到源图副本，重开核对后再嵌入。
+上述命令适用于样式已落实到 OPJU 的图。需要自动补偿时在编译后运行 `apply_styles.py`，后续命令把 compiled.json 换成新生成的 styled.json。先准备 OPJU 的页与绘图区，再编译布局。按 `compiled.json` 的 `origin_style_pt` 把所需点线设置应用到源图副本，重开核对后再嵌入。
 
 `prepare_ole_files.py` 将指定图页另存为 OGGU，包含源工作表；重开核对图页、图层、plot 数量与非空数据绑定，导出完整页 PNG。它不代替输入 OPJU 数值核对，也不自动识别全部外部数据依赖。
 
@@ -104,7 +105,7 @@ python unlock_grouping.py assembled.pptx --check
 
 ## 组合限制清理与验收
 
-`build_text_layer.mjs` 在原始导出后调用 `unlock_grouping.py`，将普通文本框的 `noGrp=true` 清为 false 后再输出文字层；第四个参数传 `load_workspace_dependencies` 返回的 Python 可执行文件路径。`embed_native_origin.py` 在写出最终面板时再次清理，兼容旧文字层。原始导出阶段文件留在私有构建目录用于诊断。
+`build_text_layer.mjs` 在原始导出后通过 `rich_text.py` 调用 `unlock_grouping.py` 的包处理函数，将普通文本框的 `noGrp=true` 清为 false 后再输出文字层；第四个参数传已安装 `lxml` 的 Python 可执行文件路径。`embed_native_origin.py` 在写出最终面板时再次清理，兼容旧文字层。原始导出阶段文件留在私有构建目录用于诊断。
 
 已有排版只清理副本，不重建整份演示文稿：
 
@@ -119,7 +120,7 @@ python unlock_grouping.py unlocked.pptx --check
 
 ## 适用边界
 
-初版自动计算普通矩形二维单层图的布局与文字位置，并自动插入准备好的 OPJU。它不自动发现所有图层的文字语义、不支持盲目从 PNG 反推坐标、不自动重新布置任意复杂现有 PPT，也不实现已被用户手工修改的 PPT 的原地更新。上述情况由技能先检查现有对象再有针对性地处理。
+自动计算普通矩形二维单层图的布局与文字位置，插入准备好的 OPJU。现有组图在新副本中按明确名称映射替换原生对象或调整独立顶层组。特殊图层和未识别的手工对象需按图处理。
 
 原生图生成、复杂富文本、统计注释和特殊轴按任务适配。没有实际激活 OLE 并改动后返回的验证，不声称已经测过该编辑回写链路。
 

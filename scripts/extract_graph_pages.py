@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from origin_session import OwnedOrigin
+from native_checks import matrices, appearance
 
 sys.dont_write_bytecode = True
 
@@ -65,6 +66,7 @@ def plot_binding(op, plot):
     op.lt_exec(f'range oefPlot={n}; oefType=0; get oefPlot -pt oefType;')
     kind = op.lt_int('oefType')
     record = {'type_id': kind, 'dataset': plot.obj.GetDatasetName()}
+    record['appearance'] = appearance(plot, kind)
     if kind not in (200, 201, 202, 203, 215, 231, 233):
         record['scope'] = 'type_and_dataset_only'
         return record
@@ -153,6 +155,7 @@ def main():
             raise ValueError('Graph pages not found: ' + ', '.join(sorted(missing)))
         original_graphs = {name: graph_state(op, op.find_graph(name)) for name in args.graphs}
         original_worksheets = worksheet_state(op)
+        original_matrices = matrices(op)
         verification.mkdir(exist_ok=True)
         for index, name in enumerate(args.graphs):
             if index:
@@ -185,7 +188,7 @@ def main():
                 raise ValueError(f'{name}: layer count changed')
             for layer_index, (actual, expected) in enumerate(zip(actual_graph, expected_graph), 1):
                 if actual['plots'] != expected['plots']:
-                    raise ValueError(f'{name}, layer {layer_index}: plot bindings changed\n'
+                    raise ValueError(f'{name}, layer {layer_index}: plot bindings or recorded appearance changed\n'
                                      f'Expected {expected["plots"]}\nReopened {actual["plots"]}')
                 if actual['show_frame'] != expected['show_frame']:
                     raise ValueError(f'{name}, layer {layer_index}: frame setting changed')
@@ -197,6 +200,8 @@ def main():
                 raise ValueError(f'{name}: worksheet inventory changed')
             for key, expected in original_worksheets.items():
                 pd.testing.assert_frame_equal(worksheets[key], expected, check_exact=True)
+            if matrices(op) != original_matrices:
+                raise ValueError(f'{name}: matrix identity, dimensions, type or values changed')
             if args.previews:
                 preview = verification / (name + '.png')
                 if not op.find_graph(name).save_fig(str(preview), width=1200):
@@ -213,6 +218,7 @@ def main():
                 'layers': len(actual_graph),
                 'plots_per_layer': [len(plots) for plots in plots_by_layer],
                 'plot_bindings_by_layer': plots_by_layer,
+                'matrix_objects_verified': len(original_matrices),
                 'worksheet_count': len(worksheets), 'reopened': True,
                 'worksheet_values_exact': True, 'axis_limits_and_layer_geometry_verified': True,
                 'plot_bindings_and_axes_verified': bindings_complete,
@@ -221,6 +227,7 @@ def main():
             print(f'Saved {target}; binding coverage: {"XY columns and rows" if bindings_complete else "partial"}', flush=True)
         if sha256(source) != before:
             raise RuntimeError('Source file changed during extraction.')
+        report['matrix_inventory'] = original_matrices
         report['source_unchanged'] = True
         complete = all(item['plot_bindings_and_axes_verified'] for item in report['outputs'])
         report['review_status']['data'] = 'passed' if complete else 'partial'

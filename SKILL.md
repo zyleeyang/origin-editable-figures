@@ -1,6 +1,6 @@
 ---
 name: origin-editable-figures
-description: Create, edit, verify, and split native editable Origin/OriginPro OPJU scientific figures, with independent graph pages, embedded plotting data, PowerPoint OLE copy/paste, and optional HTML figure galleries. Use when the user requests Origin files or Origin editing/copying problems; ordinary statistical analysis or raster-only figure requests do not require this skill.
+description: 用 Origin/OriginPro 制作或拆分可编辑 OPJU 科研图。支持提取参考图样式、复用分组色、局部改点线、核对数据和矩阵、排查 PPT 嵌入。整页组图使用 origin-ppt-assembly。
 ---
 
 # Origin 可编辑科研作图
@@ -16,6 +16,10 @@ description: Create, edit, verify, and split native editable Origin/OriginPro OP
 - 主图默认白底、无额外外框，保留左/下坐标轴。对普通散点图关闭额外的 `layer.showFrame`，不要把所有轴和刻度一起删除。对已有图的样式修改仅改用户指定部分。
 - 跨图使用稳定、可区分的分组色号、图例顺序和样本映射；颜色不要只靠相近深浅区分。没有既定风格时可用 Arial、清楚的轴标、适度的小点和轻线条。具体尺寸不是强制模板。
 - 用户需要在 PPT 中双击返回 Origin 编辑时，使用 **复制页面 → PPT 中的 Origin 嵌入对象**。遵循 [PPT/OLE 说明](references/ppt-ole.md)，不要把“矢量图片可改”与“可双击返回 Origin”混为一谈。
+
+## 复用样式和局部修改
+
+用户要“按这张画”“保持配色”“只改这条线”时，读[原生样式接口](references/reuse-native-style.md)。用 [origin_style.py](scripts/origin_style.py) 提取参考图样式，按组名匹配，或对最新文件的副本仅应用指定属性。优先复用已有样式。PPT 组图可共享分组颜色与字号。拆图脚本还会逐一核对矩阵值和可读取的色阶属性，特殊图型按实际覆盖程度报告。
 
 ## 按当前任务工作
 

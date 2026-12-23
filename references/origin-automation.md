@@ -97,6 +97,8 @@ python extract_graph_pages.py --dependency-path /path/to/originpro-parent --sour
 
 它提取**整张图页**，不会把多图层合并页自动拆成单层；不验证外部链接已内嵌，也不自动解析跨图对象依赖，复杂链接图要单独审查。缩小项目需先确认依赖，再删除无关表并重开比对。
 
+矩阵图额外记录每个矩阵对象的工作簿、工作表、索引、维度、数值类型和数组摘要。拆图重开后逐一比对。特殊图型保留可读取的色板和色阶边界，具体验证项见 `plot_bindings_by_layer`。仅能识别数据集的图型仍标为 partial，矩阵通过可单独说明。
+
 ## 保存与核验
 
 - `op.save(path)` 后 `op.new(); op.open(path)`；检查返回值。

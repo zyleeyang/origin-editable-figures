@@ -1,6 +1,6 @@
 ---
 name: origin-ppt-assembly
-description: Automate scientific multipanel figures from native Origin graphs to editable PowerPoint assemblies, with PPT-owned text, final-size point and line styling, plot-area alignment and panel grouping. Use for Origin-to-PPT figure assembly or batch restyling; standalone Origin plots use origin-editable-figures.
+description: 把独立 Origin 图组装为原生可编辑的科研 PPT，提取并复用已有版式，单独替换面板、网格重排、文字避让、上下标和最终点线尺寸补偿。只做 OPJU 时用 origin-editable-figures。
 ---
 
 # Origin 小图到 PPT 组图
@@ -8,6 +8,8 @@ description: Automate scientific multipanel figures from native Origin graphs to
 交付含 Origin 嵌入对象的本地 PPTX，供用户双击修改点线，在 PowerPoint 改字、移动整块面板。原生单图和数据核对沿用 `origin-editable-figures`。需要生成文字层或渲染时，可调用 `presentations` 的本地工具。含 Origin OLE 的组图由桌面 PowerPoint 执行原生粘贴，脚本在本地 PPTX 中完成分组。
 
 ## 按本次改动选择入口
+
+已有组图需要提取、换图或重排，先用 [revise_pptx.py](scripts/revise_pptx.py) 的 capture、replace、reflow 对应入口。新图需网格布局、自动避让、科研文字、原生点线补偿或复用个人样式时，读[修改和排版接口](references/revise-and-layout.md)。复用上一版清单，局部任务只走相关步骤。
 
 - **新建组图**走下文的实测、编译、文字层和原生嵌入流程，检查整页、面板分组和 Origin 编辑回写。
 - **替换已有面板的 Origin 图**以最新 PPTX 为基线，按「后续修改」保留组内文字和层次。检查替换对象的尺寸、显示和编辑回写；重建了分组时检查该组能拆开再组合。
@@ -46,7 +48,7 @@ description: Automate scientific multipanel figures from native Origin graphs to
 
 ## 新建组图的自动组装
 
-1. 先编译布局，处理比例不匹配或越界提示。绘图区缩放须等比；需要改长宽比例时回到 Origin 调页/图层，而非在 PPT 拉扁散点或椭圆。
+1. 先编译布局，处理刻度缺失、实测轴不符、文字碰撞、比例或越界提示。需要自动落实点线时用 [apply_styles.py](scripts/apply_styles.py)，后续读取其 styled.json。绘图区缩放须等比；需要改长宽比例时回到 Origin 调页/图层，而非在 PPT 拉扁散点或椭圆。
 2. 按编译后的清单创建一页原生文字层。可用 `build_text_layer.mjs`，也可用桌面 PowerPoint COM 在相同画布尺寸上创建文本框。保留稳定的对象名，例如 `panel:A:text:...`，供后面的脚本分组。图例符号和箭头可用原生形状。
 3. 用 `embed_native_origin.py` 从准备好的 OPJU 原生复制图页，再由 PowerPoint `PasteSpecial(10)` 粘贴并分组。复制时显示自己创建的独立 Origin 实例；隐藏实例可能导致复制失败。使用全页范围并保留绘图数据。不要将 OGGU 文件字节直接包装为 OLE 的 Contents：这条旧路径已实际导致双击后 Origin 崩溃，`embed_from_oggu.py` 已禁用。原生序列化的 Contents 与独立 OGGU 不相同，不能只补一个预览缓存或参考 CLSID 就当作修复。
 4. 保存后重开，核对 Type=7、ProgID 和数量，再实际激活每个 Origin 对象并返回 PPT。另用代表图的测试副本修改点或线，返回、保存、重开，确认修改持久保存后才报告回写验证通过。原生复制进程与后续 PPT 激活验收分开运行，避免 OriginExt 退出时影响 COM。只有图片时不得报告“Origin 可编辑”。SVG/EMF 是用户明确选择静态矢量模式时的替代。

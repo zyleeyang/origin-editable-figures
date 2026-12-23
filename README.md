@@ -18,7 +18,7 @@
 | 修改或拆分已有图 | 最新保存的 OPJU 和具体修改要求 | 保留用户已有调整，局部修改，或把选定图页另存为独立 OPJU |
 | Origin → PowerPoint | 原生图和组装要求 | Origin OLE 嵌入、实际页面检查及编辑回写；复杂组图可配合 `origin-ppt-assembly` |
 
-这是供 Codex 使用的技能：它依据当前任务编写或调整 Origin 自动化流程。仓库内的固定脚本覆盖 GO 示例和图页提取，其他图型需要按实际 Origin 接口适配、运行和验收。参考图片提供外观依据；准确绘图仍需要对应数值，不能从任意截图无损恢复原始数据。
+这是供 Codex 使用的技能：它依据当前任务编写或调整 Origin 自动化流程。仓库内的脚本支持 GO 示例、图页提取、样式复用和局部修改，其他图型需要按实际 Origin 接口适配、运行和验收。参考图片提供外观依据；准确绘图仍需要对应数值，不能从任意截图无损恢复原始数据。
 
 ## 通常怎样完成一张图
 
@@ -34,7 +34,7 @@
 - 可以访问本机文件和桌面软件的 Codex。
 - Windows，以及已安装、可正常运行的 Origin / OriginPro。
 - 用于自动化的 Python 环境，安装 `originpro` 及本任务需要的数据处理依赖。
-- 需要组装原生 PPT 时，使用已安装的桌面版 PowerPoint 和 `pywin32`。
+- 需要组装原生 PPT 时，使用已安装的桌面版 PowerPoint 和 `pywin32`。修改已有 PPTX 和生成富文本还需要 `lxml`，已列入 `requirements.txt`。
 
 已验证的自动化环境包括 Windows、OriginPro 2026、Python 3.12 和 originpro 1.1.15。其他版本需要核对实际接口和导出效果；运行环境验证不等于每一种图型都已在该版本测试。
 
@@ -75,6 +75,8 @@
 ## 可运行示例与参考
 
 - [GO 分组柱形图示例](references/go-enrichment.md)：合成数据、运行命令、原生预览及编辑方法，演示分组柱形图这一种用法。
+- [复用 Origin 样式](references/reuse-native-style.md)支持按组名匹配配色、只改指定曲线或坐标轴，并在另存后核对数据。
+- [修改 PPT 组图](origin-ppt-assembly/references/revise-and-layout.md)支持提取已有布局、替换单个面板、网格重排和上下标。
 - [Origin 自动化](references/origin-automation.md)：独立实例、原生散点与曲线、图页提取、保存后重开核验。
 - [降维、椭圆与选图交付](references/ordination-and-delivery.md)：坐标与样本映射、椭圆含义、本地选图页。
 - [PowerPoint OLE](references/ppt-ole.md)：复制页面、原生嵌入与编辑回写的验证边界。
@@ -85,6 +87,8 @@
 | `agents/openai.yaml` | Codex 界面名称与调用提示 |
 | `references/` | 按任务选读的工作方法与示例 |
 | `scripts/extract_graph_pages.py` | 从已有项目提取独立图页 |
+| `scripts/origin_style.py` | 提取、应用原生样式或局部修改 |
+| `scripts/native_checks.py` | 核对矩阵值和可读取的图形属性 |
 | `scripts/origin_session.py` | 独立实例的关闭、退出核查及异常清理 |
 | `scripts/plot_go_enrichment.py` | GO 分组柱形图的专项示例脚本 |
 | `origin-ppt-assembly/` | 原生 Origin 嵌入对象、PPT 文本框和多面板排版技能 |
